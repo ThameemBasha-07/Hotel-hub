@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HOTEL HUB - Luxury Stays Worldwide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+        
+        body { 
+            font-family: 'Space Grotesk', sans-serif; 
+            scroll-behavior: smooth;
+            background-color: #f8fafc;
+        }
+        
+        h1, h2, h3, h4, .font-sora {
+            font-family: 'Sora', sans-serif;
+        }
+        
+        .glass { 
+            background: rgba(255, 255, 255, 0.15); 
+            backdrop-filter: blur(14px); 
+            border: 1px solid rgba(255, 255, 255, 0.2); 
+        }
+        
+        .animate-fade-in { 
+            animation: fadeIn 0.5s ease-out forwards; 
+        }
+        
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(15px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #2563eb 0%, #9333ea 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .success-bg { background: linear-gradient(135deg, #059669 0%, #10b981 100%); }
+        .error-bg { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); }
+
+        .loader { 
+            border: 4px solid #f3f3f3; 
+            border-top: 4px solid #2563eb; 
+            border-radius: 50%; 
+            width: 40px; 
+            height: 40px; 
+            animation: spin 1s linear infinite; 
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; filter: opacity(0.5); }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .payment-tab-active {
+            border-color: #2563eb;
+            background-color: #eff6ff;
+            color: #1e40af;
+        }
+
+        /* Nav Highlight Styles */
+        .nav-link {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: currentColor;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+        .nav-link.active::after {
+            width: 100%;
+        }
+
+        /* Review Bar Styles */
+        .rating-bar {
+            height: 6px;
+            background: #f1f5f9;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .rating-fill {
+            height: 100%;
+            background: #2563eb;
+            border-radius: 3px;
+        }
+    </style>
+<base target="_blank">
+</head>
+<body class="text-slate-900 overflow-x-hidden flex flex-col min-h-screen">
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed top-0 w-full z-50 transition-all duration-300 bg-transparent py-5">
+        <div class="container mx-auto px-4 lg:px-12 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer group" onclick="navigateTo('home')">
+                <div class="w-12 h-12 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center text-white shadow-xl group-hover:rotate-6 transition-all duration-300">
+                    <i data-lucide="building-2" size="28"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span id="nav-logo-text" class="font-extrabold text-2xl tracking-tighter text-white leading-none whitespace-nowrap">HOTEL HUB</span>
+                    <span id="nav-logo-sub" class="text-[10px] uppercase tracking-widest text-blue-200 font-black">Elite Escapes</span>
+                </div>
+            </div>
+            
+            <div id="nav-links" class="hidden md:flex items-center gap-10 font-bold text-white">
+                <button id="nav-home" onclick="navigateTo('home')" class="nav-link hover:text-blue-300">Home</button>
+                <button id="nav-manage" onclick="navigateTo('manage')" class="nav-link hover:text-blue-300 relative">
+                    My Bookings
+                    <span id="booking-badge" class="hidden absolute -top-2 -right-4 bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full ring-2 ring-white">0</span>
+                </button>
+                <div id="auth-area">
+                    <button onclick="navigateTo('login')" class="bg-white text-blue-600 px-8 py-2.5 rounded-2xl shadow-lg hover:shadow-blue-500/20 transition-all active:scale-95 font-bold">Sign In</button>
+                </div>
+            </div>
+
+            <button class="md:hidden text-white p-2" id="mobile-toggle" onclick="toggleMenu()">
+                <i data-lucide="menu"></i>
+            </button>
+        </div>
+        
+        <div id="mobile-menu" class="fixed inset-y-0 right-0 w-72 bg-white shadow-2xl z-[60] transform translate-x-full transition-transform duration-300 p-8 flex flex-col gap-6">
+            <button class="self-end p-2 text-slate-400" onclick="toggleMenu()"><i data-lucide="x"></i></button>
+            <button id="mobile-nav-home" onclick="navigateTo('home'); toggleMenu();" class="text-left text-xl font-bold font-sora">Home</button>
+            <button id="mobile-nav-manage" onclick="navigateTo('manage'); toggleMenu();" class="text-left text-xl font-bold font-sora">My Bookings</button>
+            <div id="mobile-auth-area">
+                <button onclick="navigateTo('login'); toggleMenu();" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold font-sora">Sign In</button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="app-root" class="flex-grow"></div>
+
+    <footer class="bg-slate-900 text-slate-400 pt-24 pb-12 mt-auto">
+        <div class="container mx-auto px-6 lg:px-12 grid grid-cols-1 md:grid-cols-4 gap-12 text-center md:text-left">
+            <div class="md:col-span-2">
+                <div class="flex items-center justify-center md:justify-start gap-3 mb-6">
+                    <div class="w-10 h-10 bg-gradient-to-br from-blue-600 to-purple-600 rounded-xl flex items-center justify-center text-white">
+                        <i data-lucide="building-2"></i>
+                    </div>
+                    <span class="font-black text-2xl text-white tracking-tighter">HOTEL HUB</span>
+                </div>
+                <p class="max-w-md leading-relaxed mb-8">Premium global hospitality woven for excellence. Experience the world's most luxurious destinations.</p>
+                <div class="flex justify-center md:justify-start gap-4">
+                    <button class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-blue-600 transition-colors"><i data-lucide="instagram" size="18"></i></button>
+                    <button class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center hover:bg-blue-600 transition-colors"><i data-lucide="twitter" size="18"></i></button>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-6 text-sm">Quick Links</h4>
+                <ul class="space-y-3 text-sm">
+                    <li><button onclick="navigateTo('home')" class="hover:text-blue-400">Search Stays</button></li>
+                    <li><button onclick="navigateTo('manage')" class="hover:text-blue-400">View History</button></li>
+                    <li><a href="#" class="hover:text-blue-400">Support</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-6 text-sm font-sora">Contact Us</h4>
+                <ul class="space-y-3 text-sm">
+                    <li class="font-bold text-white">support@hotelhub.com</li>
+                    <li class="font-medium">+91 800-HUB-STAY</li>
+                </ul>
+            </div>
+        </div>
+        <div class="text-center mt-12 pb-8 text-[10px] font-black uppercase tracking-[0.3em] text-slate-600">© 2026 HOTEL HUB GLOBAL. LUXURY WEAVING.</div>
+    </footer>
+
+    <script>
+        const ROOM_TYPES = [
+            { id: 'std', name: 'Standard Room', add: 0, desc: 'Queen bed, high-speed WiFi, city view.', availability: 4 },
+            { id: 'del', name: 'Deluxe Suite', add: 8500, desc: 'King bed, balcony, luxury interiors.', availability: 2 },
+            { id: 'lux', name: 'Premium Wing', add: 25000, desc: 'Private butler, terrace, top-floor luxury.', availability: 1 }
+        ];
+
+        const HOTELS_DATA = [
+            { id: 1, name: "Azure Horizon", location: "Maldives", price: 35000, rating: 4.9, image: "https://images.unsplash.com/photo-1540541338287-41700207dee6?w=800", description: "Luxury overwater villas with private infinity pools and 24/7 service.", reviews: [
+                { user: "Arjun K.", rating: 5, date: "Dec 2025", text: "Heaven on earth. The butler service was impeccable and the coral reefs are right under your feet." },
+                { user: "Sarah M.", rating: 4, date: "Jan 2026", text: "Stunning views but book the deluxe suite for a better sunrise view." }
+            ]},
+            { id: 2, name: "Summit Peak", location: "Zermatt, Switzerland", price: 28000, rating: 4.8, image: "https://images.unsplash.com/photo-1502784444187-359ac186c5bb?w=800", description: "The ultimate alpine retreat with breathtaking Matterhorn vistas.", reviews: [
+                { user: "Liam W.", rating: 5, date: "Feb 2026", text: "Waking up to the Matterhorn is a memory I'll cherish forever. The spa is world-class." },
+                { user: "Emma D.", rating: 5, date: "Jan 2026", text: "Exceeded all expectations. The fondue dinner was authentic and cozy." }
+            ]},
+            { id: 3, name: "Neon Urban", location: "Tokyo, Japan", price: 18000, rating: 4.7, image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800", description: "High-tech minimalist luxury in the heart of Shinjuku.", reviews: [
+                { user: "Kenji T.", rating: 5, date: "Dec 2025", text: "Best location in Tokyo. The automated room controls are fascinating." }
+            ]},
+            { id: 4, name: "Sahara Gold", location: "Merzouga, Morocco", price: 12000, rating: 4.9, image: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800", description: "Glamping under a billion stars with traditional Moroccan hospitality.", reviews: [
+                { user: "Sofia R.", rating: 5, date: "Oct 2025", text: "The desert silence is magical. The tents are more luxurious than most 5-star hotels." }
+            ]},
+            { id: 5, name: "The Grand Venetian", location: "Venice, Italy", price: 32000, rating: 4.6, image: "https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?w=800", description: "Historic palace stay overlooking the world-famous Grand Canal.", reviews: [
+                { user: "Marcello V.", rating: 4, date: "Nov 2025", text: "Antique charm with modern comfort. Seeing gondolas from the window is priceless." }
+            ]},
+            { id: 6, name: "Jungle Sanctuary", location: "Bali, Indonesia", price: 14000, rating: 4.8, image: "https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800", description: "Immersive deep-jungle villas with private waterfall access.", reviews: [
+                { user: "Priya S.", rating: 5, date: "Jan 2026", text: "Complete peace. The private pool overlooking the ravine was the highlight." }
+            ]},
+            { id: 7, name: "Manhattan Sky-Loft", location: "New York, USA", price: 45000, rating: 4.5, image: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800", description: "Sleek sky-apartments with 360-degree views of the NYC skyline.", reviews: [
+                { user: "John D.", rating: 4, date: "Feb 2026", text: "Central to everything. Views from the 50th floor are dizzying but beautiful." }
+            ]},
+            { id: 8, name: "Santorini Pearl", location: "Oia, Greece", price: 38000, rating: 4.9, image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=800", description: "Iconic white-domed luxury with caldera sunset panoramas.", reviews: [
+                { user: "Elena G.", rating: 5, date: "Sept 2025", text: "The most romantic spot on earth. Everything is pristine white and blue." }
+            ]}
+        ];
+
+        let state = {
+            view: 'home',
+            isLoggedIn: false,
+            currentUser: null,
+            selectedHotel: null,
+            hotels: HOTELS_DATA,
+            bookings: [], 
+            searchQuery: '',
+            selectedRoomId: 'std',
+            checkIn: '',
+            checkOut: '',
+            paymentStatus: null, 
+            paymentMethod: 'card',
+            validationErrors: {},
+            isMenuOpen: false,
+            newReviewRating: 0,
+            newReviewText: '',
+            reviewingId: null, // Track which booking is being reviewed in Manage view
+            tempRating: 0, // Temp rating for Manage view
+            tempReview: '' // Temp review text for Manage view
+        };
+
+        function initData() {
+            render();
+        }
+
+        function calculateNights(checkIn, checkOut) {
+            if (!checkIn || !checkOut) return 1;
+            const start = new Date(checkIn);
+            const end = new Date(checkOut);
+            const diff = end - start;
+            const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+            return days > 0 ? days : 1;
+        }
+
+        function navigateTo(view) {
+            state.view = view;
+            state.paymentStatus = null;
+            state.validationErrors = {};
+            state.selectedRoomId = 'std';
+            state.paymentMethod = 'card';
+            // Reset Review Form States
+            state.newReviewRating = 0;
+            state.newReviewText = '';
+            state.reviewingId = null;
+            render();
+            window.scrollTo(0, 0);
+        }
+
+        function toggleMenu() {
+            state.isMenuOpen = !state.isMenuOpen;
+            document.getElementById('mobile-menu').classList.toggle('translate-x-full', !state.isMenuOpen);
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            if (e.target.username.value === 'admin' && e.target.password.value === 'basha') {
+                state.isLoggedIn = true;
+                state.currentUser = 'Admin';
+                navigateTo('home');
+            } else {
+                alert("Incorrect Login Details. Use: admin / basha");
+            }
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('hero-search').value.toLowerCase();
+            state.searchQuery = query;
+            render();
+            document.getElementById('hotel-grid-section')?.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function selectRoom(id) {
+            state.selectedRoomId = id;
+            render();
+        }
+
+        function setPaymentMethod(method) {
+            state.paymentMethod = method;
+            state.validationErrors = {};
+            render();
+        }
+
+        function setNewRating(rating) {
+            state.newReviewRating = rating;
+            render();
+        }
+
+        function submitReview() {
+            if (state.newReviewRating === 0) {
+                alert("Please select a star rating.");
+                return;
+            }
+            if (!state.newReviewText.trim()) {
+                alert("Please write a short review.");
+                return;
+            }
+
+            const newReview = {
+                user: state.isLoggedIn ? "Admin User" : "Guest User",
+                rating: state.newReviewRating,
+                date: "Just now",
+                text: state.newReviewText
+            };
+
+            // Add to the selected hotel's review list
+            state.selectedHotel.reviews.unshift(newReview);
+            
+            // Reset form
+            state.newReviewRating = 0;
+            state.newReviewText = '';
+            
+            render();
+            
+            // Optional: Scroll to the new review or show success
+            alert("Thank you! Your review has been posted.");
+        }
+
+        // Functions for My Stays Review System
+        function openReview(id) {
+            state.reviewingId = id;
+            state.tempRating = 0;
+            state.tempReview = '';
+            render();
+        }
+
+        function setTempRating(r) {
+            state.tempRating = r;
+            render();
+        }
+
+        function cancelReview() {
+            state.reviewingId = null;
+            render();
+        }
+
+        function submitBookingReview(id) {
+            if(!state.tempRating) return alert("Please select a rating!");
+            const booking = state.bookings.find(b => b.id === id);
+            if(booking) {
+                booking.userReview = {
+                    rating: state.tempRating,
+                    text: state.tempReview,
+                    date: new Date().toLocaleDateString()
+                };
+            }
+            state.reviewingId = null;
+            render();
+        }
+
+        function processPayment() {
+            const checkIn = document.getElementById('check-in-date')?.value;
+            const checkOut = document.getElementById('check-out-date')?.value;
+            state.validationErrors = {};
+            let hasError = false;
+
+            if (!checkIn || !checkOut || new Date(checkIn) >= new Date(checkOut)) { 
+                state.validationErrors.dates = "Invalid stay duration."; 
+                hasError = true; 
+            }
+
+            if (state.paymentMethod === 'card') {
+                const name = document.getElementById('card-name')?.value.trim();
+                const number = document.getElementById('card-number')?.value.trim();
+                const expiry = document.getElementById('card-expiry')?.value.trim();
+                const cvv = document.getElementById('card-cvv')?.value.trim();
+
+                if (!name) { state.validationErrors.name = "Required."; hasError = true; }
+                if (!number || number.length !== 16) { state.validationErrors.number = "16-digit Card required."; hasError = true; }
+                if (!expiry || !expiry.match(/^\d{2}\/\d{2}$/)) { state.validationErrors.expiry = "Use MM/YY."; hasError = true; }
+                if (!cvv || cvv.length < 3) { state.validationErrors.cvv = "3-digit CVV."; hasError = true; }
+            } else {
+                const upiId = document.getElementById('upi-id')?.value.trim();
+                if (!upiId || !upiId.includes('@')) { 
+                    state.validationErrors.upi = "Invalid UPI ID format."; 
+                    hasError = true; 
+                }
+            }
+
+            if (hasError) {
+                state.paymentStatus = 'fail';
+                render();
+                return;
+            }
+
+            state.paymentStatus = 'processing';
+            render();
+
+            setTimeout(() => {
+                state.paymentStatus = 'success';
+                const room = ROOM_TYPES.find(r => r.id === state.selectedRoomId);
+                const nights = calculateNights(checkIn, checkOut);
+                const total = (((state.selectedHotel.price + room.add) * nights) * 1.1).toFixed(2);
+                
+                state.bookings.push({
+                    id: 'HB-' + Math.floor(Math.random() * 900000),
+                    hotel: state.selectedHotel.name,
+                    image: state.selectedHotel.image,
+                    room: room.name,
+                    checkIn,
+                    checkOut,
+                    nights,
+                    total: total,
+                    paymentMethod: state.paymentMethod.toUpperCase(),
+                    date: new Date().toLocaleDateString()
+                });
+                render();
+            }, 2500);
+        }
+
+        function trashBooking(id) {
+            state.bookings = state.bookings.filter(b => b.id !== id);
+            render();
+        }
+
+        function render() {
+            const root = document.getElementById('app-root');
+            root.innerHTML = '';
+            
+            if (state.view === 'login') root.innerHTML = renderLogin();
+            else if (state.view === 'home') root.innerHTML = renderHome();
+            else if (state.view === 'booking') root.innerHTML = renderBooking();
+            else if (state.view === 'manage') root.innerHTML = renderManage();
+
+            updateNavbar();
+            lucide.createIcons();
+            if (state.view === 'home') renderListings();
+        }
+
+        function updateNavbar() {
+            const nav = document.getElementById('navbar');
+            const logoText = document.getElementById('nav-logo-text');
+            const logoSub = document.getElementById('nav-logo-sub');
+            const authArea = document.getElementById('auth-area');
+            const badge = document.getElementById('booking-badge');
+            
+            const homeBtn = document.getElementById('nav-home');
+            const manageBtn = document.getElementById('nav-manage');
+            const mobileHomeBtn = document.getElementById('mobile-nav-home');
+            const mobileManageBtn = document.getElementById('mobile-nav-manage');
+
+            const isSolid = window.scrollY > 50 || state.view !== 'home';
+            
+            nav.className = `fixed top-0 w-full z-50 transition-all duration-300 ${isSolid ? 'bg-white shadow-xl py-3 border-b border-slate-100' : 'bg-transparent py-5'}`;
+            logoText.className = `font-extrabold text-2xl tracking-tighter leading-none whitespace-nowrap ${isSolid ? 'text-slate-900' : 'text-white'}`;
+            logoSub.className = `text-[10px] uppercase tracking-widest font-black ${isSolid ? 'text-blue-600' : 'text-blue-200'}`;
+            
+            const activeColor = isSolid ? 'text-blue-600' : 'text-blue-300';
+            const inactiveColor = isSolid ? 'text-slate-900 hover:text-blue-600' : 'text-white hover:text-blue-200';
+
+            if (homeBtn) {
+                homeBtn.className = `nav-link transition-colors ${state.view === 'home' ? activeColor + ' active' : inactiveColor}`;
+            }
+            if (manageBtn) {
+                manageBtn.className = `nav-link transition-colors relative ${state.view === 'manage' ? activeColor + ' active' : inactiveColor}`;
+            }
+
+            if (mobileHomeBtn) mobileHomeBtn.className = `text-left text-xl font-bold font-sora ${state.view === 'home' ? 'text-blue-600' : 'text-slate-900'}`;
+            if (mobileManageBtn) mobileManageBtn.className = `text-left text-xl font-bold font-sora ${state.view === 'manage' ? 'text-blue-600' : 'text-slate-900'}`;
+
+            badge.innerText = state.bookings.length;
+            badge.classList.toggle('hidden', state.bookings.length === 0);
+
+            authArea.innerHTML = state.isLoggedIn ? 
+                `<div class="flex items-center gap-4"><span class="text-xs font-black uppercase text-slate-400">Admin</span><button onclick="state.isLoggedIn=false; render();" class="text-xs font-black text-red-500 uppercase border-b-2 border-red-500">Logout</button></div>` :
+                `<button onclick="navigateTo('login')" class="${isSolid ? 'bg-blue-600 text-white' : 'bg-white text-blue-600'} px-8 py-2.5 rounded-2xl shadow-lg active:scale-95 transition-all font-bold">Sign In</button>`;
+        }
+
+        function renderLogin() {
+            return `
+                <div class="min-h-screen flex items-center justify-center bg-slate-100 p-6 pt-24">
+                    <div class="bg-white p-10 rounded-[2.5rem] shadow-2xl w-full max-w-md animate-fade-in border border-white">
+                        <div class="text-center mb-10">
+                            <div class="w-20 h-20 bg-gradient-to-br from-blue-600 to-purple-600 rounded-3xl flex items-center justify-center text-white mx-auto mb-6 shadow-2xl">
+                                <i data-lucide="lock" size="32"></i>
+                            </div>
+                            <h2 class="text-3xl font-black text-slate-900 tracking-tight">Hub Sign In</h2>
+                            <p class="text-slate-400 font-bold mt-2">admin / basha</p>
+                        </div>
+                        <form onsubmit="handleLogin(event)" class="space-y-6">
+                            <input name="username" type="text" placeholder="Username" required class="w-full px-6 py-5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-blue-500 outline-none font-bold transition-all">
+                            <input name="password" type="password" placeholder="Password" required class="w-full px-6 py-5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-blue-500 outline-none font-bold transition-all">
+                            <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-5 rounded-2xl font-black text-lg shadow-xl shadow-blue-200 active:scale-95 transition-all">
+                                Access Hub
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHome() {
+            return `
+                <section class="relative h-[90vh] flex items-center justify-center overflow-hidden">
+                    <div class="absolute inset-0 z-0 scale-110">
+                        <img src="https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?w=1920" class="w-full h-full object-cover brightness-[0.45]">
+                    </div>
+                    <div class="container mx-auto px-6 relative z-10 text-center lg:text-left">
+                        <div class="max-w-4xl animate-fade-in">
+                            <h1 class="text-6xl md:text-8xl font-black text-white mb-8 tracking-tighter leading-none">Global Stays. <br><span class="gradient-text text-nowrap">Elite Weaving.</span></h1>
+                            <p class="text-xl md:text-2xl text-blue-100 mb-12 max-w-2xl font-bold leading-relaxed opacity-90">Curated hotels. Guaranteed availability. Woven for Indian luxury by HOTEL HUB.</p>
+                            
+                            <div class="p-2 md:p-4 bg-white/10 rounded-[3.5rem] border border-white/20 max-w-5xl shadow-2xl backdrop-blur-md mx-auto lg:mx-0">
+                                <div class="p-2 rounded-[3rem] border-4 border-white/40 bg-white/20">
+                                    <div class="bg-white rounded-[1.5rem] flex flex-col lg:flex-row items-stretch p-2 gap-2">
+                                        <div class="flex-1 flex items-center px-6 py-4 lg:py-0 border-b lg:border-b-0 lg:border-r border-slate-100">
+                                            <i data-lucide="search" class="text-blue-600 mr-4"></i>
+                                            <input id="hero-search" type="text" placeholder="Where to? (Maldives, Japan, Italy...)" class="w-full outline-none text-slate-800 font-bold placeholder:text-slate-300">
+                                        </div>
+                                        <button onclick="handleSearch()" class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-12 py-5 rounded-2xl font-black text-lg hover:shadow-xl transition-all active:scale-95">
+                                            Find Stays
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <main id="hotel-grid-section" class="container mx-auto px-6 lg:px-12 py-32">
+                    <h2 class="text-5xl font-black tracking-tighter mb-4 text-slate-900">Featured Collections</h2>
+                    <div id="hotel-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10"></div>
+                </main>
+            `;
+        }
+
+        function renderListings() {
+            const grid = document.getElementById('hotel-grid');
+            if (!grid) return;
+            const filtered = state.hotels.filter(h => h.name.toLowerCase().includes(state.searchQuery) || h.location.toLowerCase().includes(state.searchQuery));
+            grid.innerHTML = filtered.map(h => `
+                <div class="group bg-white rounded-[2.5rem] overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-500 border border-slate-100 flex flex-col h-full animate-fade-in">
+                    <div class="relative h-72 overflow-hidden">
+                        <img src="${h.image}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                        <div class="absolute top-6 left-6 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-xl font-black text-xs text-blue-600 flex items-center gap-1 shadow-sm">
+                            <i data-lucide="star" class="fill-blue-600" size="12"></i> ${h.rating}
+                        </div>
+                    </div>
+                    <div class="p-8 flex-1 flex flex-col">
+                        <h3 class="font-black text-2xl mb-2 text-slate-900 tracking-tight">${h.name}</h3>
+                        <p class="text-slate-400 text-sm font-bold mb-8 flex items-center gap-1"><i data-lucide="map-pin" size="12"></i> ${h.location}</p>
+                        <div class="mt-auto pt-6 border-t border-slate-50 flex items-center justify-between">
+                            <div>
+                                <span class="text-slate-400 text-[10px] font-black uppercase tracking-widest block mb-1">Nightly</span>
+                                <span class="text-3xl font-black text-slate-900 tracking-tighter">₹${h.price.toLocaleString('en-IN')}</span>
+                            </div>
+                            <button onclick="state.selectedHotel=state.hotels.find(x=>x.id===${h.id}); navigateTo('booking')" class="bg-slate-900 text-white px-8 py-3.5 rounded-2xl font-black hover:bg-blue-600 transition-all active:scale-95 shadow-xl">Book</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderBooking() {
+            if (state.paymentStatus === 'success' || state.paymentStatus === 'fail') {
+                const isSuccess = state.paymentStatus === 'success';
+                return `
+                    <div class="min-h-screen flex items-center justify-center p-6 bg-slate-50 animate-fade-in">
+                        <div class="bg-white p-12 rounded-[3.5rem] shadow-2xl text-center max-w-lg w-full">
+                            <div class="w-32 h-32 ${isSuccess ? 'success-bg' : 'error-bg'} rounded-full flex items-center justify-center text-white mx-auto mb-8 shadow-2xl animate-bounce">
+                                <i data-lucide="${isSuccess ? 'check' : 'x'}" size="64"></i>
+                            </div>
+                            <h2 class="text-4xl font-black mb-4 tracking-tighter">${isSuccess ? 'Stay Confirmed!' : 'Access Denied'}</h2>
+                            <p class="text-slate-500 text-lg mb-10 font-bold">${isSuccess ? 'Your stay is woven. Check your bookings tab.' : 'Validation failed. Check your card/UPI details and dates.'}</p>
+                            <button onclick="${isSuccess ? "navigateTo('manage')" : "state.paymentStatus=null; render()"}" class="bg-blue-600 text-white py-5 rounded-2xl w-full font-black shadow-xl hover:bg-blue-700 active:scale-95 transition-all">
+                                ${isSuccess ? 'View Bookings' : 'Fix & Try Again'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (state.paymentStatus === 'processing') {
+                return `<div class="min-h-screen flex flex-col items-center justify-center bg-slate-50"><div class="loader mb-8"></div><h2 class="text-4xl font-black tracking-tighter">Syncing stay...</h2></div>`;
+            }
+
+            const room = ROOM_TYPES.find(r => r.id === state.selectedRoomId);
+            const nights = calculateNights(state.checkIn, state.checkOut);
+            const subtotal = (state.selectedHotel.price + room.add) * nights;
+            const total = subtotal * 1.1;
+            const hotel = state.selectedHotel;
+
+            return `
+                <div class="container mx-auto px-6 lg:px-12 pt-40 pb-24 max-w-7xl animate-fade-in">
+                    <button onclick="navigateTo('home')" class="flex items-center gap-2 text-blue-600 font-black mb-10 hover:gap-3 transition-all font-sora">
+                        <i data-lucide="arrow-left" size="20"></i> BACK
+                    </button>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                        <div class="lg:col-span-7 space-y-10">
+                            <!-- Section 1: Hotel Overview -->
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-sm border border-slate-100 flex flex-col md:flex-row gap-8 items-center">
+                                <img src="${hotel.image}" class="w-full md:w-48 h-48 rounded-[2rem] object-cover shadow-lg">
+                                <div>
+                                    <h2 class="text-4xl font-black tracking-tighter text-slate-900">${hotel.name}</h2>
+                                    <p class="text-slate-400 font-bold mb-4 flex items-center gap-2"><i data-lucide="map-pin" size="16"></i> ${hotel.location}</p>
+                                    <p class="text-slate-500 leading-relaxed font-medium">${hotel.description}</p>
+                                </div>
+                            </div>
+
+                            <!-- Section 2: Duration -->
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-sm border border-slate-100">
+                                <h3 class="text-2xl font-black mb-8 flex items-center gap-3"><i data-lucide="calendar" class="text-blue-600"></i> 1. Duration</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                                    <div><label class="text-[10px] font-black uppercase text-slate-400 mb-3 block tracking-widest">Check-In</label><input id="check-in-date" type="date" value="${state.checkIn}" onchange="state.checkIn=this.value; render();" class="w-full p-5 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold"></div>
+                                    <div><label class="text-[10px] font-black uppercase text-slate-400 mb-3 block tracking-widest">Check-Out</label><input id="check-out-date" type="date" value="${state.checkOut}" onchange="state.checkOut=this.value; render();" class="w-full p-5 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold"></div>
+                                </div>
+                                ${state.validationErrors.dates ? `<p class="text-red-500 text-xs mt-4 font-black uppercase tracking-tight flex items-center gap-2"><i data-lucide="alert-circle" size="14"></i> ${state.validationErrors.dates}</p>` : ''}
+                                <p class="mt-4 text-blue-600 font-bold text-sm">Total Duration: ${nights} Night(s)</p>
+                            </div>
+
+                            <!-- Section 3: Room Tier -->
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-sm border border-slate-100">
+                                <h3 class="text-2xl font-black mb-8 flex items-center gap-3"><i data-lucide="bed" class="text-blue-600"></i> 2. Room Tier</h3>
+                                <div class="space-y-4">
+                                    ${ROOM_TYPES.map(r => `
+                                        <div onclick="selectRoom('${r.id}')" class="p-8 rounded-3xl border-2 transition-all cursor-pointer flex justify-between items-center ${state.selectedRoomId === r.id ? 'border-blue-600 bg-blue-50/50 shadow-lg' : 'border-slate-50 hover:border-blue-200'}">
+                                            <div>
+                                                <div class="flex items-center gap-3 mb-1"><h4 class="font-black text-2xl text-slate-900">${r.name}</h4><span class="text-[10px] font-black bg-blue-100 text-blue-600 px-2 py-1 rounded-md uppercase">${r.availability} Left</span></div>
+                                                <p class="text-sm text-slate-500 font-bold">${r.desc}</p>
+                                            </div>
+                                            <p class="text-2xl font-black text-slate-900 tracking-tighter">+₹${r.add.toLocaleString('en-IN')}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Section 4: Feedback & Ratings -->
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-sm border border-slate-100">
+                                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+                                    <h3 class="text-2xl font-black flex items-center gap-3"><i data-lucide="message-square" class="text-blue-600"></i> Guest Experiences</h3>
+                                    <div class="flex items-center gap-4 bg-slate-50 px-6 py-3 rounded-2xl">
+                                        <span class="text-4xl font-black text-slate-900 tracking-tighter">${hotel.rating}</span>
+                                        <div class="flex flex-col">
+                                            <div class="flex text-blue-600"><i data-lucide="star" class="fill-blue-600" size="14"></i><i data-lucide="star" class="fill-blue-600" size="14"></i><i data-lucide="star" class="fill-blue-600" size="14"></i><i data-lucide="star" class="fill-blue-600" size="14"></i><i data-lucide="star-half" class="fill-blue-600" size="14"></i></div>
+                                            <span class="text-[10px] font-black uppercase text-slate-400 tracking-widest">Global Index</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+                                    <div class="space-y-4">
+                                        <div><div class="flex justify-between text-[10px] font-black uppercase text-slate-400 mb-1"><span>Service</span><span>98%</span></div><div class="rating-bar"><div class="rating-fill" style="width: 98%"></div></div></div>
+                                        <div><div class="flex justify-between text-[10px] font-black uppercase text-slate-400 mb-1"><span>Comfort</span><span>94%</span></div><div class="rating-bar"><div class="rating-fill" style="width: 94%"></div></div></div>
+                                        <div><div class="flex justify-between text-[10px] font-black uppercase text-slate-400 mb-1"><span>Location</span><span>100%</span></div><div class="rating-bar"><div class="rating-fill" style="width: 100%"></div></div></div>
+                                    </div>
+                                    <div class="bg-blue-600 rounded-3xl p-6 text-white flex flex-col justify-center">
+                                        <p class="text-sm font-bold italic leading-relaxed opacity-90">"The Hub curated experience at ${hotel.name} is consistently rated amongst the top 1% for luxury hospitality."</p>
+                                        <span class="text-[10px] font-black uppercase tracking-widest mt-4">— HUB CONCIERGE</span>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-6 mb-12">
+                                    ${hotel.reviews.map(rev => `
+                                        <div class="p-6 bg-slate-50 rounded-[2rem] border border-slate-100/50 animate-fade-in">
+                                            <div class="flex justify-between items-start mb-4">
+                                                <div>
+                                                    <span class="font-black text-slate-900 block">${rev.user}</span>
+                                                    <span class="text-[10px] font-black uppercase text-slate-400 tracking-widest">${rev.date} • Verified Stay</span>
+                                                </div>
+                                                <div class="flex text-blue-600 gap-0.5">
+                                                    ${Array(rev.rating).fill('<i data-lucide="star" class="fill-blue-600" size="12"></i>').join('')}
+                                                </div>
+                                            </div>
+                                            <p class="text-slate-600 text-sm font-medium leading-relaxed">${rev.text}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- Section 5: Checkout -->
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-sm border border-slate-100">
+                                <div class="flex justify-between items-center mb-8">
+                                    <h3 class="text-2xl font-black flex items-center gap-3 font-sora"><i data-lucide="credit-card" class="text-blue-600"></i> 3. Checkout</h3>
+                                    <div class="flex bg-slate-100 p-1 rounded-2xl">
+                                        <button onclick="setPaymentMethod('card')" class="px-6 py-2 rounded-xl text-xs font-black uppercase transition-all ${state.paymentMethod === 'card' ? 'payment-tab-active shadow-sm' : 'text-slate-400'}">Card</button>
+                                        <button onclick="setPaymentMethod('upi')" class="px-6 py-2 rounded-xl text-xs font-black uppercase transition-all ${state.paymentMethod === 'upi' ? 'payment-tab-active shadow-sm' : 'text-slate-400'}">UPI</button>
+                                    </div>
+                                </div>
+
+                                <div class="animate-fade-in mb-10">
+                                    ${state.paymentMethod === 'card' ? `
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
+                                            <div class="space-y-1">
+                                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Cardholder Name</label>
+                                                <input id="card-name" placeholder="Full Name" class="w-full p-5 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold">
+                                                ${state.validationErrors.name ? `<p class="text-red-500 text-[10px] font-black uppercase mt-1 ml-1">${state.validationErrors.name}</p>` : ''}
+                                            </div>
+                                            <div class="space-y-1">
+                                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Card Number</label>
+                                                <input id="card-number" placeholder="16-Digit Number" class="w-full p-5 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold">
+                                                ${state.validationErrors.number ? `<p class="text-red-500 text-[10px] font-black uppercase mt-1 ml-1">${state.validationErrors.number}</p>` : ''}
+                                            </div>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-8">
+                                            <div class="space-y-1">
+                                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">Expiry Date</label>
+                                                <input id="card-expiry" placeholder="MM/YY" class="w-full p-5 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold">
+                                                ${state.validationErrors.expiry ? `<p class="text-red-500 text-[10px] font-black uppercase mt-1 ml-1">${state.validationErrors.expiry}</p>` : ''}
+                                            </div>
+                                            <div class="space-y-1">
+                                                <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">CVV</label>
+                                                <input id="card-cvv" type="password" placeholder="***" maxlength="3" class="w-full p-5 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold text-center">
+                                                ${state.validationErrors.cvv ? `<p class="text-red-500 text-[10px] font-black uppercase mt-1 ml-1">${state.validationErrors.cvv}</p>` : ''}
+                                            </div>
+                                        </div>
+                                    ` : `
+                                        <div class="space-y-1">
+                                            <label class="text-[10px] font-black uppercase text-slate-400 tracking-widest ml-1">UPI ID</label>
+                                            <div class="relative group">
+                                                <i data-lucide="smartphone" class="absolute left-5 top-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" size="20"></i>
+                                                <input id="upi-id" placeholder="yourname@bank" class="w-full p-5 pl-14 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-blue-600 outline-none font-bold">
+                                            </div>
+                                            ${state.validationErrors.upi ? `<p class="text-red-500 text-[10px] font-black uppercase mt-1 ml-1">${state.validationErrors.upi}</p>` : ''}
+                                        </div>
+                                    `}
+                                </div>
+
+                                <button onclick="processPayment()" class="w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-6 rounded-2xl font-black text-xl shadow-xl hover:shadow-blue-500/40 active:scale-95 transition-all">
+                                    Confirm Booking: ₹${total.toLocaleString('en-IN', {minimumFractionDigits: 2})}
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 sticky top-32">
+                            <div class="bg-white rounded-[2.5rem] p-10 shadow-xl border border-slate-100">
+                                <h4 class="text-2xl font-black mb-8 tracking-tighter">Fare Breakdown</h4>
+                                <div class="space-y-6 pb-10 border-b border-slate-50">
+                                    <div class="flex justify-between font-bold"><span class="text-slate-400">Nightly Rate</span><span class="text-slate-900">₹${state.selectedHotel.price.toLocaleString('en-IN')}</span></div>
+                                    <div class="flex justify-between font-bold"><span class="text-slate-400">Room Upgrade</span><span class="text-blue-600">+₹${room.add.toLocaleString('en-IN')}</span></div>
+                                    <div class="flex justify-between font-bold pt-4 border-t border-slate-50/50"><span class="text-slate-400">Duration</span><span class="text-slate-900">x ${nights} Night(s)</span></div>
+                                    <div class="flex justify-between font-bold"><span class="text-slate-400">Stay Subtotal</span><span class="text-slate-900">₹${subtotal.toLocaleString('en-IN')}</span></div>
+                                    <div class="flex justify-between font-bold"><span class="text-slate-400">GST & Fee (10%)</span><span class="text-slate-900">₹${(subtotal * 0.1).toLocaleString('en-IN', {minimumFractionDigits: 2})}</span></div>
+                                </div>
+                                <div class="pt-10 flex justify-between items-center">
+                                    <span class="font-black text-3xl tracking-tighter">TOTAL</span>
+                                    <span class="text-5xl font-black gradient-text tracking-tighter">₹${total.toLocaleString('en-IN', {minimumFractionDigits: 2})}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderManage() {
+            return `
+                <div class="container mx-auto px-6 lg:px-12 pt-40 pb-24 max-w-5xl animate-fade-in">
+                    <h1 class="text-6xl font-black mb-12 tracking-tighter text-slate-900">My Stays</h1>
+                    ${state.bookings.length === 0 ? `
+                        <div class="bg-white p-24 rounded-[3.5rem] text-center border">
+                            <h3 class="text-3xl font-black mb-2">No history found</h3>
+                            <button onclick="navigateTo('home')" class="bg-blue-600 text-white px-12 py-5 rounded-2xl font-black shadow-xl mt-8">Explore Now</button>
+                        </div>
+                    ` : `
+                        <div class="grid gap-8">
+                            ${state.bookings.map(b => {
+                                const hasReview = b.userReview;
+                                const isReviewing = state.reviewingId === b.id;
+                                
+                                return `
+                                <div class="bg-white rounded-[3rem] border border-slate-100 flex flex-col md:flex-row overflow-hidden shadow-sm hover:shadow-xl transition-all">
+                                    <!-- Hotel Thumbnail -->
+                                    <div class="w-full md:w-64 h-48 md:h-auto overflow-hidden">
+                                        <img src="${b.image || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400'}" class="w-full h-full object-cover">
+                                    </div>
+                                    
+                                    <div class="flex-1 p-8 flex flex-col justify-center gap-6">
+                                        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                                            <div class="flex-1">
+                                                <div class="flex items-center gap-2 mb-2">
+                                                    <span class="text-[10px] font-black bg-green-500 text-white px-2 py-1 rounded-md uppercase tracking-widest">CONFIRMED</span>
+                                                    <span class="text-xs text-slate-400 font-bold uppercase tracking-widest">via ${b.paymentMethod}</span>
+                                                </div>
+                                                <h3 class="text-3xl font-black text-slate-900 mb-1 leading-tight">${b.hotel}</h3>
+                                                <p class="text-blue-600 font-black text-sm uppercase mb-2 tracking-widest">${b.room} (${b.nights} Night${b.nights > 1 ? 's' : ''})</p>
+                                                <p class="text-slate-400 font-bold flex items-center gap-2">
+                                                    <i data-lucide="calendar" size="14"></i> ${b.checkIn} — ${b.checkOut}
+                                                </p>
+                                            </div>
+                                            <div class="text-left md:text-right">
+                                                <p class="text-xs font-black text-slate-300 uppercase tracking-widest mb-1">Paid</p>
+                                                <p class="text-4xl font-black text-slate-900 tracking-tighter">₹${parseFloat(b.total).toLocaleString('en-IN')}</p>
+                                            </div>
+                                        </div>
+
+                                        <!-- Review / Action Section -->
+                                        <div class="border-t border-slate-50 pt-6 mt-2">
+                                            ${hasReview ? `
+                                                <div class="bg-blue-50 rounded-2xl p-6">
+                                                    <div class="flex justify-between items-start mb-2">
+                                                        <span class="text-[10px] font-black uppercase text-blue-400 tracking-widest">Your Review</span>
+                                                        <div class="flex text-yellow-400 gap-1">
+                                                            ${Array(hasReview.rating).fill('<i data-lucide="star" class="fill-yellow-400" size="14"></i>').join('')}
+                                                        </div>
+                                                    </div>
+                                                    <p class="text-blue-900 font-medium italic text-sm">"${hasReview.text}"</p>
+                                                </div>
+                                            ` : isReviewing ? `
+                                                <div class="bg-slate-50 rounded-2xl p-6 animate-fade-in border border-blue-100">
+                                                    <div class="flex justify-between items-center mb-4">
+                                                        <h4 class="font-black text-slate-900">Rate your stay</h4>
+                                                        <button onclick="cancelReview()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" size="20"></i></button>
+                                                    </div>
+                                                    <div class="space-y-4">
+                                                        <div class="flex gap-2">
+                                                            ${[1, 2, 3, 4, 5].map(star => `
+                                                                <button onclick="setTempRating(${star})" class="focus:outline-none transition-transform hover:scale-110 active:scale-95">
+                                                                    <i data-lucide="star" class="${star <= state.tempRating ? 'fill-yellow-400 text-yellow-400' : 'text-slate-300'} transition-colors" size="28"></i>
+                                                                </button>
+                                                            `).join('')}
+                                                        </div>
+                                                        <textarea 
+                                                            oninput="state.tempReview = this.value" 
+                                                            class="w-full bg-white border border-slate-200 focus:border-blue-500 rounded-xl p-3 text-slate-700 placeholder-slate-400 font-medium outline-none transition-all resize-none h-24 text-sm"
+                                                            placeholder="How was your experience?"
+                                                        >${state.tempReview}</textarea>
+                                                        <button onclick="submitBookingReview('${b.id}')" class="w-full bg-blue-600 text-white py-3 rounded-xl font-black text-sm hover:bg-blue-700 active:scale-95 transition-all shadow-md">
+                                                            Submit Review
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ` : `
+                                                <div class="flex gap-4">
+                                                    <button onclick="openReview('${b.id}')" class="flex-1 py-4 bg-slate-900 text-white rounded-2xl font-black text-sm hover:bg-blue-600 transition-all flex items-center justify-center gap-2 group shadow-lg">
+                                                        <i data-lucide="star" size="16" class="group-hover:text-yellow-300 transition-colors"></i> Rate Stay
+                                                    </button>
+                                                    <button onclick="trashBooking('${b.id}')" class="w-14 bg-red-50 text-red-400 rounded-2xl hover:bg-red-500 hover:text-white transition-all flex items-center justify-center border border-red-100">
+                                                        <i data-lucide="trash-2" size="20"></i>
+                                                    </button>
+                                                </div>
+                                            `}
+                                        </div>
+                                    </div>
+                                </div>
+                            `}).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        window.addEventListenier('scroll', updateNavbar);
+        initData();
+    </script>
+</body>
+</html>
